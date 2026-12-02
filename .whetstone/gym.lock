@@ -1,3 +1,4 @@
 topic=token bucket rate limiter in Rust, test-first, injected clock
-started=1796221668
-hints=0
+thread=token-bucket-rate-limiter-in-rust-test-first-inj
+started=1796226577
+hints=3

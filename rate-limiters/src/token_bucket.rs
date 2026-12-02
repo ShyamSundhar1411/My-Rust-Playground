@@ -2,6 +2,55 @@ use std::time::Instant;
 pub trait Time{
     fn now(&self) -> Instant;
 }
+
+pub struct Clock;
+
+impl Time for Clock {
+    fn now(&self) -> Instant {
+        Instant::now()
+    }
+}
+
+pub struct TokenBucket<T:Time>{
+    capacity: u64,
+    refill_rate_per_second: u64,
+    current_tokens:f64,
+    last_refilled_at: Instant,
+    clock: T
+}
+
+impl<T:Time> TokenBucket<T>{
+    pub fn new(capacity:u64, refill_rate_per_second:u64,clock: T) -> Self{
+        let current_tokens = capacity as f64;
+        let last_refilled_at = clock.now();
+        Self {
+            capacity,
+            current_tokens,
+            clock,
+            refill_rate_per_second,
+            last_refilled_at,
+        }
+    }
+    fn refill(&mut self){
+        let current_time = self.clock.now();
+        let elapsed_time = current_time - self.last_refilled_at;
+        let new_tokens = self.refill_rate_per_second as f64*elapsed_time.as_secs_f64();
+        self.current_tokens  = (self.current_tokens as f64+new_tokens).min(self.capacity as f64);
+        self.last_refilled_at = current_time;
+    }
+    // The time and space complexities are O(1), since all operations involve
+    // basic conditionals and arithmetic on a single variable, while the
+    // bucket maintains only a fixed amount of state regardless of the
+    // number of requests.
+    pub fn allow(&mut self) -> bool {
+        self.refill();
+        if self.current_tokens >= 1.0{
+            self.current_tokens -= 1.0;
+            return true;
+        }
+        false
+    }
+}
 #[cfg(test)]
 mod tests{
     use std::time::Duration;
@@ -13,6 +62,7 @@ mod tests{
         Allow(bool),
     }
 
+    #[derive(Clone)]
     struct Clock{
         current_time: Instant,
     }
@@ -33,8 +83,8 @@ mod tests{
     }
     struct TestCase{
         name: &'static str,
-        capacity: u32,
-        refill_rate: u32,
+        capacity: u64,
+        refill_rate: u64,
         steps: Vec<Action>,
     }
 
@@ -110,6 +160,52 @@ mod tests{
                 ]
             }
         ];
+        for tc in test_cases{
+            println!("Running test case: {}", tc.name);
+            let clock = Clock::new();
+
+            let mut bucket = TokenBucket::new(tc.capacity, tc.refill_rate, clock);
+
+            println!(
+                "\n========== TEST: {} ==========",
+                tc.name
+            );
+            println!(
+                "Capacity: {}, Refill rate: {}/sec",
+                tc.capacity, tc.refill_rate
+            );
+
+            for (i, step) in tc.steps.iter().enumerate() {
+                println!("\n[{}] Step {}: {:?}", tc.name, i + 1, step);
+
+                match step {
+                    Action::Advance(ms) => {
+                        bucket.clock.advance(*ms as u64);
+                        println!("  -> Advanced simulated time by {} ms", ms);
+                    }
+                    Action::Allow(expected) => {
+                        let actual = bucket.allow();
+
+                        println!(
+                            "  -> Expected: {}, Actual: {}",
+                            expected, actual
+                        );
+
+                        assert_eq!(
+                            actual,
+                            *expected,
+                            "[{}] Failed at step {}",
+                            tc.name,
+                            i + 1
+                        );
+
+                        println!("  -> {}", if actual { "REQUEST ALLOWED" } else { "REQUEST DENIED" });
+                    }
+                }
+            }
+
+            println!("========== PASSED: {} ==========\n", tc.name);
+        }
     }
 
 }
