@@ -1,6 +1,6 @@
 # My Rust Playground
 
-A Cargo workspace for practising Rust by building small systems from scratch, test-first.
+First-principles implementations of systems in Rust: each one built from scratch, test-first, with no libraries doing the core work.
 
 ## Crates
 
@@ -39,16 +39,6 @@ cargo test -p rate-limiters
 - **Float boundary:** time arriving in steps that don't sum exactly in `f64` (e.g. 10 × 100 ms) leaves `0.9999999999999999` tokens, so a request at exactly the 1 s mark is denied.
 - Not thread-safe: `allow()` takes `&mut self`; concurrency is out of scope for now.
 - Edge settings (capacity 0, rate 0) are untested.
-
-## Roadmap
-
-- [x] Token bucket
-- [ ] Fix the float-boundary limitation
-- [ ] Leaky bucket
-- [ ] Fixed window counter
-- [ ] Sliding window log / sliding window counter
-- [ ] Shared `RateLimiter` trait across implementations
-- [ ] Thread-safe wrapper (concurrent `allow()`)
 
 ## History
 
