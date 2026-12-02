@@ -63,10 +63,10 @@ mod tests{
     }
 
     #[derive(Clone)]
-    struct Clock{
+    struct TestClock{
         current_time: Instant,
     }
-    impl Clock{
+    impl TestClock{
         pub fn new() -> Self{
             Self{
                 current_time: Instant::now(),
@@ -76,7 +76,7 @@ mod tests{
             self.current_time=self.current_time+Duration::from_millis(ms);
         }
     }
-    impl Time for Clock{
+    impl Time for TestClock{
         fn now(&self) -> Instant{
             self.current_time
         }
@@ -122,6 +122,22 @@ mod tests{
 
                 ]
             },
+            TestCase {
+                name: "refill rate after bucket exhaustion",
+                capacity: 5,
+                refill_rate: 2,
+                steps: vec![
+                    Action::Allow(true),
+                    Action::Allow(true),
+                    Action::Allow(true),
+                    Action::Allow(true),
+                    Action::Allow(true),
+                    Action::Allow(false),
+                    Action::Advance(1000),
+                    Action::Allow(true),
+                    Action::Allow(true),
+                ]
+            },
             TestCase{
                 name: "partial token refill",
                 capacity: 2,
@@ -162,7 +178,7 @@ mod tests{
         ];
         for tc in test_cases{
             println!("Running test case: {}", tc.name);
-            let clock = Clock::new();
+            let clock = TestClock::new();
 
             let mut bucket = TokenBucket::new(tc.capacity, tc.refill_rate, clock);
 
