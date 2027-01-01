@@ -73,7 +73,7 @@ mod tests {
             }
         }
         pub fn advance(&mut self, ms: u64) {
-            self.current_time = self.current_time + Duration::from_millis(ms);
+            self.current_time  += Duration::from_millis(ms);
         }
     }
     impl Time for TestClock {
