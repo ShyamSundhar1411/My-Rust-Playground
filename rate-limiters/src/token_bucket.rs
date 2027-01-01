@@ -35,7 +35,7 @@ impl<T: Time> TokenBucket<T> {
         let current_time = self.clock.now();
         let elapsed_time = current_time - self.last_refilled_at;
         let new_tokens = self.refill_rate_per_second as f64 * elapsed_time.as_secs_f64();
-        self.current_tokens = (self.current_tokens as f64 + new_tokens).min(self.capacity as f64);
+        self.current_tokens = (self.current_tokens + new_tokens).min(self.capacity as f64);
         self.last_refilled_at = current_time;
     }
     // The time and space complexities are O(1), since all operations involve
