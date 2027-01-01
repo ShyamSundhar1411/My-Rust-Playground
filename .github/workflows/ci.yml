@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref} }
+  cancel-in-progress: true
+
+jobs:
+  sekisho:
+    uses: ShyamSundhar1411/sekisho/.github/workflows/ci.yml@85ed54dce952e3886453e9c6b4da598fb1064100 # v2.0.0
+    permissions:
+      contents: read
+    with:
+      node: false
+
+
+
+  checks:
+    if: always()
+    needs: [sekisho]
+    uses: ShyamSundhar1411/sekisho/.github/workflows/gate.yml@85ed54dce952e3886453e9c6b4da598fb1064100 # v2.0.0
+    with:
+      needs: ${{ toJSON(needs) }}
